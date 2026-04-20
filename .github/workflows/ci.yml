@@ -12,7 +12,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
     
     - name: Install GCC
       run: sudo apt-get update && sudo apt-get install -y gcc make
@@ -34,7 +34,7 @@ jobs:
         echo "=== Tests Complete ==="
     
     - name: Upload binary artifact
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4  # <-- ИЗМЕНЕНО: v3 -> v4
       with:
         name: word_counter
         path: word_counter
@@ -46,10 +46,10 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4  # <-- Также обновил checkout
     
     - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v2
+      uses: docker/setup-buildx-action@v3  # <-- Обновил версию
     
     - name: Build Docker image
       run: docker build -t word_counter:${{ github.sha }} .
@@ -66,7 +66,7 @@ jobs:
       run: docker save word_counter:latest -o word_counter_image.tar
     
     - name: Upload Docker image artifact
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4  # <-- ИЗМЕНЕНО: v3 -> v4
       with:
         name: docker-image
         path: word_counter_image.tar
