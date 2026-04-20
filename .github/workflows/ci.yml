@@ -1,0 +1,73 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Install GCC
+      run: sudo apt-get update && sudo apt-get install -y gcc make
+    
+    - name: Build application
+      run: make all
+    
+    - name: Run tests
+      run: |
+        echo "=== Running Tests ==="
+        echo "Test 1: Empty string"
+        echo "" | ./word_counter
+        echo "Test 2: Single word"
+        echo "hello" | ./word_counter
+        echo "Test 3: Multiple words"
+        echo "one two three four" | ./word_counter
+        echo "Test 4: Extra spaces"
+        echo "  hello    world   " | ./word_counter
+        echo "=== Tests Complete ==="
+    
+    - name: Upload binary artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: word_counter
+        path: word_counter
+        retention-days: 5
+
+  docker-build:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+    
+    - name: Build Docker image
+      run: docker build -t word_counter:${{ github.sha }} .
+    
+    - name: Test Docker container
+      run: |
+        echo "hello world test" | docker run -i --rm word_counter:${{ github.sha }}
+        echo "one two three" | docker run -i --rm word_counter:${{ github.sha }}
+    
+    - name: Tag latest
+      run: docker tag word_counter:${{ github.sha }} word_counter:latest
+    
+    - name: Save Docker image
+      run: docker save word_counter:latest -o word_counter_image.tar
+    
+    - name: Upload Docker image artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: docker-image
+        path: word_counter_image.tar
+        retention-days: 5
